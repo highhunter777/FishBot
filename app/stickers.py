@@ -2,6 +2,8 @@
 
 素材放 assets/stickers/，一张图一个键（png / jpg / gif / webp 都行）。
 文件名就是键名，比如 `无语.png` → `[表情:无语]`。
+同一键名想放多张，就在后面加 `_1`、`_2`：`开心_1.jpg`、`开心_2.jpg`，
+取表情时会随机挑一张。
 想加别名就写 index.json 的 aliases，不想写也能用。
 """
 from __future__ import annotations
@@ -19,6 +21,7 @@ log = logging.getLogger(__name__)
 DIR = ROOT / "assets" / "stickers"
 EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 MARKER = re.compile(r"[\[【]\s*表情\s*[:：]\s*([^\]】\n]{1,20}?)\s*[\]】]")
+SUFFIX = re.compile(r"^(.*?)[_-](\d+)$")     # 开心_1 / 开心-2 -> 开心
 
 # 说明只用于给模型的提示，不进调用逻辑
 NOTES = {
@@ -49,6 +52,7 @@ NOTES = {
     "打招呼": "见面、响应对方",
     "摸鱼": "偷懒、闲聊",
     "点赞": "认可、赞同",
+    "呆毛王": "Saber，干饭、认真或得意",
 }
 
 
@@ -67,39 +71,49 @@ def _aliases() -> dict[str, str]:
     return {str(k).strip(): str(v).strip() for k, v in raw.items() if k and v}
 
 
-def available() -> dict[str, Path]:
-    """扫描素材目录，返回 键名 -> 文件。同键多格式时按 EXTS 顺序取第一个。"""
+def _key_of(stem: str) -> str:
+    match = SUFFIX.match(stem.strip())
+    return (match.group(1) if match else stem).strip()
+
+
+def _all() -> dict[str, list[Path]]:
+    """扫描素材目录，返回 键名 -> 文件列表；_1/_2 这类后缀归到同一个键。"""
     if not DIR.is_dir():
         return {}
-    found: dict[str, Path] = {}
+    found: dict[str, list[Path]] = {}
     for path in sorted(DIR.iterdir()):
         if not path.is_file() or path.suffix.lower() not in EXTS:
             continue
-        key = path.stem.strip()
-        if key and key not in found:
-            found[key] = path
+        key = _key_of(path.stem)
+        if key:
+            found.setdefault(key, []).append(path)
     return found
 
 
+def available() -> dict[str, Path]:
+    """键名 -> 第一张图，保留给只需要一个路径的调用方。"""
+    return {key: paths[0] for key, paths in _all().items()}
+
+
 def resolve(name: str) -> Path | None:
-    items = available()
+    items = _all()
     key = (name or "").strip()
     if not key:
         return None
     if key in items:
-        return items[key]
+        return random.choice(items[key])
     alias = _aliases().get(key)
     if alias and alias in items:
-        return items[alias]
+        return random.choice(items[alias])
     # 容错：去掉空格/标点后仍能匹配，或只命中唯一一个包含关系
     norm = re.sub(r"[\s:：_，。！？、!?\-]+", "", key).lower()
     if norm:
         for candidate in items:
             if re.sub(r"[\s:：_，。！？、!?\-]+", "", candidate).lower() == norm:
-                return items[candidate]
+                return random.choice(items[candidate])
         hits = [candidate for candidate in items if norm in candidate.lower()]
         if len(hits) == 1:
-            return items[hits[0]]
+            return random.choice(items[hits[0]])
     return None
 
 
@@ -120,19 +134,19 @@ def _entries() -> list[dict]:
             data = json.loads(path.read_text(encoding="utf-8"))
             for item in data.get("items") or []:
                 if isinstance(item, dict) and item.get("file"):
-                    raw[Path(str(item["file"])).stem] = item
+                    raw[_key_of(Path(str(item["file"])).stem)] = item
         except Exception as exc:
             log.warning("梗库索引读取失败：%s", exc)
 
     entries = []
-    for key, file_path in available().items():
+    for key, paths in _all().items():
         item = raw.get(key) or {}
         tags = [str(tag).strip() for tag in (item.get("tags") or []) if str(tag).strip()]
         if key not in tags:
             tags.insert(0, key)
         note = NOTES.get(key, "")
         alt = str(item.get("alt") or note or key).strip()
-        entries.append({"key": key, "path": file_path, "tags": tags, "alt": alt})
+        entries.append({"key": key, "path": random.choice(paths), "tags": tags, "alt": alt})
     return entries
 
 

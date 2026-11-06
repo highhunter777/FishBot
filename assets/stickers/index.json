@@ -141,8 +141,43 @@
         "得意",
         "点赞"
       ]
+    },
+    {
+      "file": "呆毛王_1.jpg",
+      "alt": "Saber/呆毛王：举剑、干饭、敬礼的随机表情",
+      "tags": [
+        "呆毛王",
+        "saber",
+        "fgo"
+      ]
     }
   ],
   "aliases": {},
-  "note": "统一转为 512x512 JPEG 便于 QQ 发送；原图见 items[].url"
+  "note": "统一转为 512x512 JPEG 便于 QQ 发送；原图见 items[].url。呆毛王 6 张来自网络公开图，仅个人使用，授权未核实，出处见 saber_sources。",
+  "saber_sources": [
+    {
+      "file": "呆毛王_1.jpg",
+      "url": "https://c-ssl.duitang.com/uploads/item/202003/27/20200327143435_MU8s5.thumb.400_0.jpeg"
+    },
+    {
+      "file": "呆毛王_2.jpg",
+      "url": "https://c-ssl.duitang.com/uploads/item/201803/17/20180317171027_NQPSz.png"
+    },
+    {
+      "file": "呆毛王_3.jpg",
+      "url": "https://c-ssl.dtstatic.com/uploads/item/201504/06/20150406H3400_aSvMt.thumb.1000_0.jpeg"
+    },
+    {
+      "file": "呆毛王_4.jpg",
+      "url": "https://c-ssl.duitang.com/uploads/item/202001/21/20200121161633_fmysg.thumb.400_0.gif"
+    },
+    {
+      "file": "开心_1.jpg",
+      "url": "https://c-ssl.dtstatic.com/uploads/item/201801/16/20180116170922_3QNUf.thumb.1000_0.jpeg"
+    },
+    {
+      "file": "无语_1.jpg",
+      "url": "https://upload-bbs.miyoushe.com/upload/2025/05/06/296292055/e80e2de8266313d82ddd83ef808da4cd_1352826882857903072.png"
+    }
+  ]
 }
