@@ -3,7 +3,8 @@
 素材放 assets/stickers/，一张图一个键（png / jpg / gif / webp 都行）。
 文件名就是键名，比如 `无语.png` → `[表情:无语]`。
 同一键名想放多张，就在后面加 `_1`、`_2`：`开心_1.jpg`、`开心_2.jpg`，
-取表情时会随机挑一张。
+`[表情:开心]` 会随机挑一张；想指定就用 `[表情:开心_1]`（具体文件）
+或 `[表情:开心#2]`（该键排序后的第 2 张）。
 想加别名就写 index.json 的 aliases，不想写也能用。
 """
 from __future__ import annotations
@@ -22,6 +23,7 @@ DIR = ROOT / "assets" / "stickers"
 EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 MARKER = re.compile(r"[\[【]\s*表情\s*[:：]\s*([^\]】\n]{1,20}?)\s*[\]】]")
 SUFFIX = re.compile(r"^(.*?)[_-](\d+)$")     # 开心_1 / 开心-2 -> 开心
+PICK = re.compile(r"^(.*?)#(\d+)$")          # 开心#2 -> 该键第 2 张
 
 # 说明只用于给模型的提示，不进调用逻辑
 NOTES = {
@@ -95,26 +97,49 @@ def available() -> dict[str, Path]:
     return {key: paths[0] for key, paths in _all().items()}
 
 
+def _match_key(name: str, items: dict[str, list[Path]]) -> str | None:
+    """把用户写的名字对到一个键：先精确，再别名，最后去标点/唯一包含。"""
+    key = (name or "").strip()
+    if key in items:
+        return key
+    alias = _aliases().get(key)
+    if alias and alias in items:
+        return alias
+    norm = re.sub(r"[\s:：_，。！？、!?\-]+", "", key).lower()
+    if not norm:
+        return None
+    for candidate in items:
+        if re.sub(r"[\s:：_，。！？、!?\-]+", "", candidate).lower() == norm:
+            return candidate
+    hits = [candidate for candidate in items if norm in candidate.lower()]
+    return hits[0] if len(hits) == 1 else None
+
+
 def resolve(name: str) -> Path | None:
     items = _all()
     key = (name or "").strip()
     if not key:
         return None
-    if key in items:
-        return random.choice(items[key])
-    alias = _aliases().get(key)
-    if alias and alias in items:
-        return random.choice(items[alias])
-    # 容错：去掉空格/标点后仍能匹配，或只命中唯一一个包含关系
-    norm = re.sub(r"[\s:：_，。！？、!?\-]+", "", key).lower()
-    if norm:
-        for candidate in items:
-            if re.sub(r"[\s:：_，。！？、!?\-]+", "", candidate).lower() == norm:
-                return random.choice(items[candidate])
-        hits = [candidate for candidate in items if norm in candidate.lower()]
-        if len(hits) == 1:
-            return random.choice(items[hits[0]])
-    return None
+
+    # 1) 精确文件：开心_1.jpg / 开心_1（基础键名不拦，留给随机）
+    if key not in items:
+        exact = {path.stem.strip().lower(): path for paths in items.values() for path in paths}
+        if key.lower() in exact:
+            return exact[key.lower()]
+
+    # 2) 指定第几张：开心#2
+    pick = PICK.match(key)
+    if pick:
+        matched = _match_key(pick.group(1), items)
+        if matched is None:
+            return None
+        paths = items[matched]
+        index = int(pick.group(2))
+        return paths[index - 1] if 1 <= index <= len(paths) else None
+
+    # 3) 只写键名：随机一张
+    matched = _match_key(key, items)
+    return random.choice(items[matched]) if matched else None
 
 
 def names() -> list[str]:

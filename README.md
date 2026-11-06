@@ -111,7 +111,7 @@ python tests/acp_probe.py <命令...>          # 探测任意 ACP agent
 - **梗库**：`/梗 无语` 按键名、标签和说明匹配内置表情，直接把梗图发出来并带一句说明；`/梗` 无参数时列出全部键名。索引来自 `assets/stickers/index.json` 的 `tags`/`alt`。
 - **斗图**：群里 `/斗图 开` 后，该群发表情可以不 @ 小号；收到只有表情的消息会按语义匹配回一张，同一张 10 分钟内不重复，每群每小时有上限。设置落 `group_setting`，重启后保留。
 - **语音**：QQ 语音先落到工作目录的 `inbox/`，`pilk` 解 SILK 后由本地 `faster-whisper` 转写，文本以 `[语音] ...` 进会话；模型默认放 `models/whisper-small`（已在 `.gitignore`）。没装依赖或模型缺失时自动降级为只标记 `[语音]`。
-- **表情**：`assets/stickers/` 内置 21 张，DeepSeek 鲸鱼娘 15 张 + Saber/呆毛王 6 张。文件名即键名（`开心.jpg` → `[表情:开心]`）；同一键名要多张就加 `_1`、`_2`（`开心_1.jpg`），取时会随机挑。可另写 `index.json` 的 `aliases`；提示词会带上每张表情的语义说明，命中时支持去标点/唯一包含匹配。只在聊天里触发，正经汇报/报错时不发。鲸鱼娘素材来自 [fisharchive.cc](https://fisharchive.cc/)，CC BY-NC-SA 4.0；呆毛王 6 张来自网络公开图，仅个人使用，出处 URL 记在 `index.json` 的 `saber_sources`。
+- **表情**：`assets/stickers/` 内置 21 张，DeepSeek 鲸鱼娘 15 张 + Saber/呆毛王 6 张。文件名即键名（`开心.jpg` → `[表情:开心]`）；同一键名要多张就加 `_1`、`_2`（`开心_1.jpg`），`[表情:开心]` 随机挑一张，`[表情:开心_1]` 指定文件，`[表情:开心#2]` 指定该键排序后的第 2 张。可另写 `index.json` 的 `aliases`；提示词会带上每张表情的语义说明，命中时支持去标点/唯一包含匹配。只在聊天里触发，正经汇报/报错时不发。鲸鱼娘素材来自 [fisharchive.cc](https://fisharchive.cc/)，CC BY-NC-SA 4.0；呆毛王 6 张来自网络公开图，仅个人使用，出处 URL 记在 `index.json` 的 `saber_sources`。
 - **收表情**：对方发来的 QQ 小黄脸（`face`）、商城表情（`mface`）和动画表情（`image` + `sub_type=1`）都会转成 `[对方发来…]` 文本；小黄脸名优先读 NapCat 的 `face_config.json`（280+ 个，缺表时回退内置常用表）。带图的会落到 `inbox/`，按表情专用提示词生成 `[表情含义] ...`，并按哈希缓存；只有表情不带字也会触发回复。
 - **语音回复**：`/voice 你好呀` 用 edge-tts 生成中文语音，转成腾讯 SILK 后以 `record` 发回；代理、音色、语速都在 `config.yaml` 的 `tts` 段。
 - **戳一戳**：收到 `notice/notify/poke` 后 35% 概率直接回戳对方，其余情况从 `POKE_REPLIES` 随机回一句。同一会话连回 3 次后冷却 5 秒。群里会先 @ 戳的人，不进模型会话。

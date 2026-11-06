@@ -50,6 +50,12 @@ def main() -> None:
         check("搜索命中", bool(entries) and entries[0]["key"] == "开心", str(entries))
         check("条目路径存在", bool(entries) and pathlib.Path(entries[0]["path"]).exists())
         check("提示里列出键名", "开心" in stickers.prompt_hint())
+
+        paths = stickers._all()["开心"]
+        check("精确指定文件", stickers.resolve("开心_1") == tmp / "开心_1.jpg")
+        check("按序号指定", stickers.resolve("开心#2") == paths[1], str(paths))
+        check("别名加序号", stickers.resolve("高兴#1") == paths[0])
+        check("序号越界返回空", stickers.resolve("开心#9") is None)
     finally:
         stickers.DIR = old
 
